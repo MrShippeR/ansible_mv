@@ -41,7 +41,7 @@
     - name: Copy local generated config to remote host
       ansible.builtin.copy:
         src: /tmp/wol-clients.cfg
-        dest: /my-bash-scripts/wol-clients.cfg
+        dest: "{{ extra_path }}/wol-clients.cfg"
         owner: "{{ ansible_user }}"
         group: "{{ ansible_user }}"
         mode: '0755'
@@ -83,8 +83,14 @@
         owner: root
         group: root
         mode: '0644'
+        backup: true
+      register: environment_backup
       when: path_exists.rc == 1
     
+    - name: Show backup location
+      ansible.builtin.debug:
+        msg: "Backup created at: {{ environment_backup.backup_file }}"
+      when: environment_backup.backup_file is defined
     
     
     
