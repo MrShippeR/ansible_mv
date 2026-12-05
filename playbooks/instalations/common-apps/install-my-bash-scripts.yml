@@ -80,8 +80,6 @@
       ansible.builtin.copy:
         content: "{{ environment_file.content | b64decode | regex_replace('(?m)^(PATH=\"[^\"]*)\"$', '\\1:' ~ extra_path ~ '\"') }}"
         dest: /etc/environment
-        owner: root
-        group: root
         mode: '0644'
         backup: true
       register: environment_backup
