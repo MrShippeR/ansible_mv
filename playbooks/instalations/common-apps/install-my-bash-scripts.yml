@@ -1,5 +1,7 @@
 ---
 - name: Sync git my-bash-scripts
+  vars:
+    extra_path: "/my-bash-scripts"
   block:
 
     - name: Install wakeonlan package
@@ -8,9 +10,9 @@
         update_cache: true
         state: present
 
-    - name: Create directory ~/opt/bin for custom scripts
+    - name: Create directory for custom scripts
       ansible.builtin.file:
-        path: "/home/{{ ansible_user }}/opt/bin"
+        path: "{{ extra_path }}"
         state: directory
         owner: "{{ ansible_user }}"
         group: "{{ ansible_user }}"
@@ -20,25 +22,33 @@
       become_user: "{{ ansible_user }}"
       ansible.builtin.git:
         repo: "git@github.com:MrShippeR/my-bash-scripts.git"
-        dest: "/home/{{ ansible_user }}/opt/bin"
+        dest: "{{ extra_path }}"
         update: true
         key_file: "/home/{{ ansible_user }}/.ssh/optiplex"
         accept_hostkey: true
       environment:
         SSH_AUTH_SOCK: "{{ lookup('env', 'SSH_AUTH_SOCK') }}"
 
-    - name: Generate Wake-on-LAN clients configuration
+    - name: Generate Wake-on-LAN clients configuration locally from template
       ansible.builtin.template:
         src: wol-clients.cfg.j2
-        dest: "/home/{{ ansible_user }}/opt/bin/wol-clients.cfg"
+        dest: /tmp/wol-clients.cfg
         owner: "{{ ansible_user }}"
         group: "{{ ansible_user }}"
         mode: '0755'
       delegate_to: localhost
 
+    - name: Copy local generated config to remote host
+      ansible.builtin.copy:
+        src: /tmp/wol-clients.cfg
+        dest: /my-bash-scripts/wol-clients.cfg
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: '0755'
+
     - name: Create a symbolic link in the Documents folder
       ansible.builtin.file:
-        src: "/home/{{ ansible_user }}/opt/bin"
+        src: "{{ extra_path }}"
         dest: "/home/{{ ansible_user }}/Dokumenty/my-bash-scripts"
         owner: "{{ ansible_user }}"
         group: "{{ ansible_user }}"
@@ -46,16 +56,34 @@
 
     - name: Make files executable
       ansible.builtin.file:
-        path: "/home/{{ ansible_user }}/opt/bin"
+        path: "{{ extra_path }}"
         state: directory
         owner: "{{ ansible_user }}"
         group: "{{ ansible_user }}"
         mode: '0755'
         recurse: yes
     
-    - name: Reminder messsage
-      ansible.builtin.debug:
-        msg: "To be able to system call mywol, playbook set_bash.yml must be executed too."
+    - name: Check if new path already exists
+      ansible.builtin.command:
+        cmd: grep -Fq -- "{{ extra_path }}" /etc/environment
+      register: path_exists
+      changed_when: false
+      failed_when: path_exists.rc not in [0, 1]
+
+    - name: Save current PATH to variable
+      ansible.builtin.slurp:
+        src: /etc/environment
+      register: environment_file
+      when: path_exists.rc == 1
+
+    - name: Write new path system-wide
+      ansible.builtin.copy:
+        content: "{{ environment_file.content | b64decode | regex_replace('(?m)^(PATH=\"[^\"]*)\"$', '\\1:' ~ extra_path ~ '\"') }}"
+        dest: /etc/environment
+        owner: root
+        group: root
+        mode: '0644'
+      when: path_exists.rc == 1
     
     
     

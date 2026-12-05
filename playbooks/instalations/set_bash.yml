@@ -13,22 +13,3 @@
       content: "export EDITOR=nano"
       state: present
 
-  # ========================================
-  # Custom scripts
-  # ========================================
-
-  - name: Create directory ~/opt/bin for custom scripts
-    ansible.builtin.file:
-      path: "{{ home_path }}/opt/bin"
-      state: directory
-      owner: "{{ ansible_user }}"
-      group: "{{ ansible_user }}"
-      mode: '0755'
-      recurse: true
-
-  - name: Assign directory to PATH
-    blockinfile:
-      path: "{{ home_path }}/.profile"
-      prepend_newline: true
-      content: "PATH=$PATH:~/opt/bin"
-      state: present
