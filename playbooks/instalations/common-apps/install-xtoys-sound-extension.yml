@@ -1,0 +1,84 @@
+---
+- name: Sound extension
+  block:
+
+    - name: Create directory for Git repo
+      ansible.builtin.file:
+        path: "/home/{{ ansible_user }}/Dokumenty/xtoys-linux-system-audio-monitor"
+        state: directory
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: '0755'
+
+    - name: Clone github repo
+      become_user: "{{ ansible_user }}"
+      ansible.builtin.git:
+        repo: "git@github.com:muddy-toes/xtoys-linux-system-audio-monitor.git"
+        dest: "/home/{{ ansible_user }}/Dokumenty/xtoys-linux-system-audio-monitor"
+        update: true
+        key_file: "/home/{{ ansible_user }}/.ssh/optiplex"
+        accept_hostkey: true
+      environment:
+        SSH_AUTH_SOCK: "{{ lookup('env', 'SSH_AUTH_SOCK') }}"
+
+    - name: Recursively change directory ownership
+      ansible.builtin.file:
+        path: "/home/{{ ansible_user }}/Dokumenty/xtoys-linux-system-audio-monitor"
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        recurse: true
+
+    - name: Install prerequisities
+      ansible.builtin.apt:
+        pkg:
+        - rustup
+        - build-essential
+        - pkg-config
+        - libasound2-dev
+        update_cache: yes
+
+    - name: Create directory ~/.local/bin
+      ansible.builtin.file:
+        path: "/home/{{ ansible_user }}/.local/bin/"
+        state: directory
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: '0755'
+
+    - name: Create directory in Brave browser
+      ansible.builtin.file:
+        path: "/home/{{ ansible_user }}/.config/BraveSoftware/Brave-Browser/NativeMessagingHosts"
+        state: directory
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: '0755'
+
+    - name: Replace YOUR_USERNAME with Ansible user
+      ansible.builtin.replace:
+        path: "/home/{{ ansible_user }}/Dokumenty/xtoys-linux-system-audio-monitor/app.xtoys.soundlevelmonitor.json"
+        regexp: 'YOUR_USERNAME'
+        replace: '{{ ansible_user }}'
+
+    - name: Copy app.xtoys.soundlevelmonitor.json to Brave browser
+      ansible.builtin.copy:
+        src: "/home/{{ ansible_user }}/Dokumenty/xtoys-linux-system-audio-monitor/app.xtoys.soundlevelmonitor.json"
+        dest: "/home/{{ ansible_user }}/.config/BraveSoftware/Brave-Browser/NativeMessagingHosts/"
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: '0755'
+        remote_src: true
+        
+    - name: Commands to finish playbook
+      ansible.builtin.debug:
+        msg:
+          - "=== Enter this commands manually ==="
+          - "$ cd /home/{{ ansible_user }}/Dokumenty/xtoys-linux-system-audio-monitor/"
+          - "$ rustup default stable"
+          - "$ cargo build --release"
+          - "$ cp target/release/xtoys-slm ~/.local/bin/"
+          - "$ chmod +x ~/.local/bin/xtoys-slm"
+          - "---------------------------------------------"
+          - "Install Brave extension https://chromewebstore.google.com/detail/xtoys/hhddbheipffnedlmnefnkjeplkgbajij?pli=1"
+          - "When xToys connected Device, open app PulseAudio and on Recording set input device. Displayed only when xToys is listening."
+          - "---------------------------------------------"
+          - "This task fails on repeated run..."
