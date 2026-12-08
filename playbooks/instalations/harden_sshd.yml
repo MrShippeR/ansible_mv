@@ -61,6 +61,14 @@
         validate: '/usr/sbin/sshd -t -f %s'
       notify: Restart sshd
 
+    - name: Allow including PATH from /etc/environment
+      ansible.builtin.lineinfile:
+        path: /etc/ssh/sshd_config
+        regexp: '^#?PermitUserEnvironment'
+        line: 'PermitUserEnvironment yes'
+        validate: '/usr/sbin/sshd -t -f %s'
+      notify: Restart sshd
+
   handlers:
     - name: Restart sshd
       ansible.builtin.service:
