@@ -2,9 +2,14 @@
 - name: WireGuard GUI
   block:
 
-    - name: Install WireGuard tools
+    - name: Install WireGuard tools and dependecies
       ansible.builtin.apt:
-        name: wireguard-tools
+        pkg:
+        - wireguard-tools
+        - libgtk-3-dev
+        - libayatana-appindicator3-dev
+        - golang-go
+        - resolvconf
         state: present
         update_cache: true
 
