@@ -1,0 +1,58 @@
+---
+- name: Email client mSMTP
+  block:
+
+    - name: Install mSMTP role
+      ansible.builtin.include_role:
+        name: roots.msmtp
+      vars:
+        msmtp_server: smtp.seznam.cz:587
+        msmtp_auth: "on"
+        msmtp_tls: "on"
+        msmtp_tls_starttls: "on"
+        msmtp_from: "{{ smtp_from_adress }}"
+        msmtp_domain: "{{ smtp_domain }}"
+        msmtp_user: "{{ smtp_from_adress }}"
+        msmtp_password: "{{ smtp_password }}"
+
+    - name: Install msmtp-mta for support /usr/sbin/sendmail
+      ansible.builtin.apt:
+        name: msmtp-mta
+        state: present
+        update_cache: true
+
+    - name: Configure msmtp-mta wrapper
+      ansible.builtin.copy:
+        dest: /etc/aliases
+        owner: root
+        group: root
+        mode: '0644'
+        content: |
+          root: {{ smtp_from_adress }}
+          {{ ansible_user }}: {{ smtp_from_adress }}
+
+    - name: Apply new alias system-wide
+      ansible.builtin.command: newaliases
+      changed_when: true
+
+    - name: Install Mailutils for support /usr/bin/mail
+      ansible.builtin.apt:
+        pkg:
+        - mailutils
+        - libmailutils-dev
+        state: present
+
+    - name: Configure global Mailutils sender address
+      ansible.builtin.blockinfile:
+        path: /etc/mailutils.conf
+        create: true
+        owner: root
+        group: root
+        mode: '0644'
+        marker: "# {mark} ANSIBLE MANAGED MAILUTILS SENDER"
+        block: |
+          address {
+              email-addr {{ smtp_from_adress }};
+              email-domain {{ smtp_domain }};
+          };
+

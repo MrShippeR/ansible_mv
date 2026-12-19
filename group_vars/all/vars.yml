@@ -8,3 +8,7 @@ rustdesk_2fa_secret: "{{vault_rustdesk_2fa_secret}}"
 rustdesk_password: "{{vault_rustdesk_password}}"
 
 primary_mac_adress: "{{vault_primary_mac_adress}}"
+
+smtp_from_adress: "server@vach.cz" 
+smtp_domain: "vach.cz"
+smtp_password: "{{vault_smtp_password}}"

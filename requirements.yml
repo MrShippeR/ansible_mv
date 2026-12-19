@@ -3,6 +3,8 @@ roles:
   - name: geerlingguy.docker
     version: 8.0.0
   #- name: nunogrl.ansible_role_arduino_cli
+  - name: roots.msmtp
+  - name: stuvusIT.smartd
 
 
 collections:

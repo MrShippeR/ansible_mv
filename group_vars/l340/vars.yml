@@ -1,2 +1,4 @@
 ---
 ethernet_main_interface: "enp8s0"
+smartd_disks:
+  - /dev/nvme0n1

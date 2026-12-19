@@ -1,0 +1,83 @@
+---
+- name: S.M.A.R.T. disc reporting
+  block:
+
+    - name: Gather installed package facts
+      ansible.builtin.package_facts:
+        manager: auto
+
+    - name: Verify msmtp is installed
+      ansible.builtin.assert:
+        that:
+          - "'msmtp' in ansible_facts.packages"
+        fail_msg: "ERROR: Package msmtp is not installed!"
+        success_msg: "Package msmtp is installed."
+
+    - name: Verify variable smartd_disks is defined for target machine
+      ansible.builtin.assert:
+        that:
+          - smartd_disks is defined
+          - smartd_disks is sequence
+          - smartd_disks is not string
+          - smartd_disks | length > 0
+        fail_msg: >-
+          No disks defined for {{ inventory_hostname }}.
+          Please configure smartd_disks in group_vars.
+
+    - name: Initialize variable smartd_disk_status for next step
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      register: smartd_disk_status
+      loop: "{{ smartd_disks }}"
+      loop_control:
+        label: "{{ item }}"
+
+    - name: Verify all defined disks are present on machine
+      ansible.builtin.assert:
+        that:
+          - item.stat.exists
+          - item.stat.isblk
+        fail_msg: >-
+          Disk {{ item.item }} does not exist or is not a block device
+          on {{ inventory_hostname }}.
+        success_msg: "Disk {{ item.item }} is present."
+      loop: "{{ smartd_disk_status.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    - name: Initialize variable smartd_role_devices for next step
+      ansible.builtin.set_fact:
+        smartd_role_devices: {}
+
+    - name: Build definitions of HDDs for SMARTd role
+      ansible.builtin.set_fact:
+        smartd_role_devices: >-
+          {{
+            smartd_role_devices | combine({
+              item: {
+                'mail_recipients': ['server@vach.cz']
+              }
+            })
+          }}
+      loop: "{{ smartd_disks }}"
+      loop_control:
+        label: "{{ item }}"
+
+#    - name: Debug parameters applied for calling SMARTd role
+#      ansible.builtin.debug:
+#        var: smartd_role_devices
+
+      # it creates content like:
+      # smartd_devices:
+      #  /dev/sda:
+      #    mail_recipients:
+      #      - server@vach.cz
+      #  /dev/sdb:
+      #    mail_recipients:
+      #      - server@vach.cz
+
+    - name: Call SMARTd role to install app with defined and validated discs
+      ansible.builtin.include_role:
+        name: stuvusIT.smartd
+      vars:
+        smartd_devices: "{{ smartd_role_devices }}"
