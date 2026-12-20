@@ -75,6 +75,12 @@
         groups: libvirt
         append: yes
 
+    - name: Install virtiofsd package for mounting host directory
+      ansible.builtin.apt:
+        name: virtiofsd
+        update_cache: no
+        state: present
+
     - name: Post install info
       ansible.builtin.debug:
         msg: "To change assigned IPs in virbr0 (IP range, static IP) run command: virsh net-edit default"
